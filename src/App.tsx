@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { FileUpload } from './components/FileUpload';
+import { useEffect, useState } from 'react';
+import { FileUpload, ParsedFile } from './components/FileUpload';
+import { DatabasePanel } from './components/DatabasePanel';
+import { db, sha256Hex } from './lib/db/client';
 import { Dashboard } from './components/Dashboard';
 import { MobileDashboard } from './components/MobileDashboard';
 import { ScanTypeModal } from './components/ScanTypeModal';
 import { parseDABData, parseMobileDABData, enrichWithAltitudes } from './lib/parser';
 import { RawDABRow, ScanStats, MobileScanStats } from './types';
 import { useAppContext } from './contexts/AppContext';
-import { Moon, Sun, Languages, Info } from 'lucide-react';
+import { Moon, Sun, Languages, Info, X } from 'lucide-react';
 
 export default function App() {
   const [stats, setStats] = useState<ScanStats | null>(null);
@@ -15,11 +17,45 @@ export default function App() {
   const [fileCount, setFileCount] = useState<number>(1);
   const [showTypeModal, setShowTypeModal] = useState(false);
   const { theme, toggleTheme, language, toggleLanguage, t } = useAppContext();
+  const [saveLogs, setSaveLogs] = useState<boolean>(() => localStorage.getItem('saveLogsToDb') !== 'false');
+  const [dbRefreshKey, setDbRefreshKey] = useState(0);
+  const [dbNotice, setDbNotice] = useState<{ text: string; error?: boolean } | null>(null);
 
-  const handleDataParsed = (data: RawDABRow[], count: number) => {
+  useEffect(() => {
+    localStorage.setItem('saveLogsToDb', String(saveLogs));
+  }, [saveLogs]);
+
+  useEffect(() => {
+    if (!dbNotice) return;
+    const timer = setTimeout(() => setDbNotice(null), 8000);
+    return () => clearTimeout(timer);
+  }, [dbNotice]);
+
+  const saveToDatabase = async (files: ParsedFile[]) => {
+    try {
+      let saved = 0, duplicates = 0;
+      for (const { file, rows } of files) {
+        if (rows.length === 0) continue;
+        const sha256 = await sha256Hex(await file.arrayBuffer());
+        const result = await db.importLog(file.name, sha256, rows);
+        if (result.status === 'duplicate') duplicates++; else saved++;
+      }
+      const parts = [];
+      if (saved) parts.push(`${saved} ${t('dbSaved')}`);
+      if (duplicates) parts.push(`${duplicates} ${t('dbDuplicates')}`);
+      if (parts.length) setDbNotice({ text: parts.join(', ') });
+    } catch (e: any) {
+      setDbNotice({ text: `${t('dbError')} ${e.message}`, error: true });
+    } finally {
+      setDbRefreshKey(k => k + 1);
+    }
+  };
+
+  const handleDataParsed = (data: RawDABRow[], count: number, files?: ParsedFile[]) => {
     setRawData(data);
     setFileCount(count);
     setShowTypeModal(true);
+    if (saveLogs && files) saveToDatabase(files);
   };
 
   const handleScanTypeSelect = (type: 'fixed' | 'mobile') => {
@@ -103,13 +139,33 @@ export default function App() {
 
       <main className="flex-1 flex flex-col justify-center min-h-[calc(100vh-4rem)]">
         {!stats && !mobileStats ? (
-          <FileUpload onDataParsed={handleDataParsed} />
+          <>
+            <FileUpload onDataParsed={handleDataParsed} />
+            <DatabasePanel
+              saveLogs={saveLogs}
+              onSaveLogsChange={setSaveLogs}
+              refreshKey={dbRefreshKey}
+              onAnalyze={(rows, count) => handleDataParsed(rows, count)}
+            />
+          </>
         ) : stats ? (
           <Dashboard stats={stats} onReset={handleReset} onUpdateStats={setStats} fileCount={fileCount} rawData={rawData || []} />
         ) : mobileStats ? (
           <MobileDashboard stats={mobileStats} onReset={handleReset} fileCount={fileCount} rawData={rawData || []} />
         ) : null}
       </main>
+
+      {dbNotice && (
+        <div
+          role="status"
+          className={`fixed bottom-4 right-4 z-[10000] max-w-sm flex items-start gap-3 p-4 rounded-xl shadow-lg text-sm border ${dbNotice.error ? 'bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300' : 'bg-white dark:bg-[#1E1F22] border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}`}
+        >
+          <span className="flex-1">{dbNotice.text}</span>
+          <button onClick={() => setDbNotice(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       <ScanTypeModal 
         isOpen={showTypeModal} 

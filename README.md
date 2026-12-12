@@ -28,6 +28,18 @@ Otherwise, copy and paste the following URL: `https://lucasgallone.github.io/Abr
 
 - - -
 
+## Log database
+
+Imported logs can be saved in a local SQLite database that lives in your browser (nothing is uploaded anywhere). Stored logs can be analysed again later, alone or combined, without re-importing the CSV files.
+
+- **Save analysed logs in the database**: when ticked, every CSV you analyse is stored. A file that is already stored is recognised by its content and skipped.
+- **Import dab-tx-list.csv**: imports the transmitter list AbracaDABra downloads from FMLIST (on Linux: `~/.cache/AbracaDABra/TII/dab-tx-list.csv`). Transmitter data (site, coordinates, power, antenna height) is then stored once per transmitter instead of in every log line. Re-import it after AbracaDABra updates the list.
+- **Export database / Replace from file…**: download the database as a `.sqlite3` file (for backup, another browser, or tools such as `sqlite3` or DB Browser for SQLite), or restore one.
+
+The schema is in [`src/lib/db/schema.ts`](src/lib/db/schema.ts).
+
+- - -
+
 ## Static Scan mode
 
 <img width="1918" alt="tii-analyzer1" src="https://github.com/user-attachments/assets/b8e2f8ef-f1de-4877-b32a-ff250ee38f01" />

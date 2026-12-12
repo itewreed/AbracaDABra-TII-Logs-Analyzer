@@ -6,8 +6,13 @@ import { RawDABRow } from '../types';
 import { useAppContext } from '../contexts/AppContext';
 import { transformColumnHeader } from '../lib/headerMap';
 
+export interface ParsedFile {
+  file: File;
+  rows: RawDABRow[];
+}
+
 interface FileUploadProps {
-  onDataParsed: (data: RawDABRow[], fileCount: number) => void;
+  onDataParsed: (data: RawDABRow[], fileCount: number, files: ParsedFile[]) => void;
 }
 
 export function FileUpload({ onDataParsed }: FileUploadProps) {
@@ -60,6 +65,7 @@ export function FileUpload({ onDataParsed }: FileUploadProps) {
 
     try {
       const resultsArray = await Promise.all(parsePromises);
+      const parsedFiles: ParsedFile[] = Array.from(files).map((file, i) => ({ file, rows: resultsArray[i] }));
       for (const data of resultsArray) {
         if (data.length > 0) {
            allData = allData.concat(data);
@@ -71,7 +77,7 @@ export function FileUpload({ onDataParsed }: FileUploadProps) {
       const hasTimeColumn = Object.keys(firstRow).some(k => k.startsWith('Time'));
 
       if (allData.length > 0 && hasTimeColumn && firstRow['Channel'] && numColumns >= 8) {
-        onDataParsed(allData, files.length);
+        onDataParsed(allData, files.length, parsedFiles);
       } else {
         setError('INVALID_FORMAT');
       }

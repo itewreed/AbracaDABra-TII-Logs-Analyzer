@@ -4,7 +4,9 @@ export interface RawDABRow {
   'Frequency [kHz]': string;
   UEID: string;
   Label: string;
+  Services?: string;
   'SNR [dB]': string;
+  'RF Level [dBm]'?: string;
   Main: string;
   Sub: string;
   'Level [dB]': string;

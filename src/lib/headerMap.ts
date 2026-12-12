@@ -45,6 +45,19 @@ export const transformColumnHeader = (header: string, index?: number): string =>
 
     'snr [db]': 'SNR [dB]',
 
+    'services': 'Services',
+    'dienste': 'Services',
+    'stanice': 'Services',
+    'canali': 'Services',
+    'emittenti': 'Services',
+    'usługi': 'Services',
+
+    'rf level [dbm]': 'RF Level [dBm]',
+    'hf pegel [dbm]': 'RF Level [dBm]',
+    'niveau rf [dbm]': 'RF Level [dBm]',
+    'livello rf [dbm]': 'RF Level [dBm]',
+    'úroveň signálu [dbm]': 'RF Level [dBm]',
+
     'main': 'Main',
     'stazione': 'Main',
     'główny': 'Main',
